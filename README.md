@@ -36,7 +36,7 @@ Built with SwiftUI, SwiftData, WidgetKit, App Intents, and Apple's on-device Fou
 
 ## Engineering highlights
 
-- **One store, three entry points.** The SwiftData store lives in an App Group container, so the app, the widget, and App Intents read and write the same data. Every write reloads widget timelines.
+- **One store, three entry points.** The SwiftData store lives in an App Group container, so the app, the widget, and App Intents read and write the same data. Creating, deleting, and changing the status of an application reloads the widget timelines, since those are the changes that affect its counts. Edits the widget doesn't display (interviews, favorites, notes) skip the reload.
 - **Coordinator architecture without a DI framework.** Coordinators own navigation, sheets, and a queued alert system. View models hold weak coordinator references and never touch SwiftData directly.
 - **Deliberate concurrency design.** Swift 6 with MainActor default isolation, a `@ModelActor` for background writes, a separate main-context service where a background delete caused stale UI, and value-type snapshots at every isolation boundary.
 - **Graceful degradation.** Missing RevenueCat key, unavailable on-device model, or an older OS each disable their feature cleanly instead of crashing.
@@ -72,7 +72,7 @@ Reads are reactive (`@Query`) and writes are explicit (service, save, widget rel
 Requires Xcode 26.3+.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/KazumaKun1/SimplyJobTracker.git
 cd SimplyJobTracker
 open SimplyJobTracker.xcodeproj
 ```
@@ -93,6 +93,8 @@ REVENUECAT_API_KEY = your_key
 xcodebuild -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -destination 'generic/platform=iOS Simulator' build
 xcodebuild test -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -destination 'platform=iOS Simulator,OS=18.6,name=iPhone 16'
 ```
+
+The test destination must be an installed simulator. Run `xcodebuild -showdestinations -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker` and substitute any listed iOS Simulator for `-destination`, or install the iOS 18.6 runtime from Xcode > Settings > Components.
 
 ## Project status
 

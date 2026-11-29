@@ -26,7 +26,7 @@ Provider.fetchCurrentEntry ───┘  ModelContext(SharedModelContainer.share
         └▶ count(status) via in-memory filter ─▶ JobApplicationEntry
 ```
 
-- `getTimeline` returns a **single entry** with `policy: .never`. The widget updates only when something calls `WidgetCenter.shared.reloadAllTimelines()`. Every mutating service method does (see [03](03-data-model-and-persistence.md)).
+- `getTimeline` returns a **single entry** with `policy: .never`, which schedules no future reload from the widget itself. WidgetKit may still reload the widget on its own (for example when it is added or the system refreshes it), but the app can't rely on that. The app therefore requests a reload whenever its data changes: every service method that creates, deletes, or changes the status of an application calls `WidgetCenter.shared.reloadAllTimelines()`. Interview mutations and the favorite toggle do not, because the widget doesn't display them (see [03](03-data-model-and-persistence.md)).
 - `getSnapshot` returns canned numbers when `context.isPreview` (gallery) and real data otherwise.
 - Counts filter in memory instead of using a predicate, so you don't need an enum-in-predicate workaround in the extension.
 

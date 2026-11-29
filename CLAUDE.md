@@ -17,6 +17,8 @@ xcodebuild test -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -de
 xcodebuild test -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -destination 'platform=iOS Simulator,OS=18.6,name=iPhone 16' -only-testing:SimplyJobTrackerTests/<Suite>/<testName>
 ```
 
+The test destination must be an installed simulator. Run `xcodebuild -showdestinations -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker` and substitute any listed iOS Simulator for `-destination`, or install the iOS 18.6 runtime from Xcode > Settings > Components.
+
 Secrets, CI, and test layout: [07-build-test-ci.md](Documentation/07-build-test-ci.md).
 
 ## Where to look

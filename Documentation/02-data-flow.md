@@ -110,11 +110,13 @@ It is entirely on-device, read-only, and does not write to SwiftData.
 ## Widget refresh loop
 
 ```
-any service write ─▶ WidgetCenter.shared.reloadAllTimelines()
+count-affecting write ─▶ WidgetCenter.shared.reloadAllTimelines()
                         └▶ Provider.getTimeline ─▶ fetch counts from shared store ─▶ Timeline([entry], policy: .never)
 ```
 
-Because the policy is `.never`, **a missed `reloadAllTimelines()` call means a stale widget until the next reload from anywhere.** This is why every mutating service method ends with a reload.
+Because the policy is `.never`, **a missed `reloadAllTimelines()` call means a stale widget until the next reload from anywhere.** This is why every service method that creates, deletes, or changes the status of an application (`JobApplicationServiceImpl`, `JobApplicationDeletionServiceImpl`, plus the status `.onChange` in `EditJobApplicationView`) ends with a reload.
+
+`InterviewServiceImpl` (add, delete, move) deliberately does **not** reload. The widget shows only status counts, so interview changes can't make it wrong. If the widget ever displays interview data, add a reload there too.
 
 ## Error flow
 
