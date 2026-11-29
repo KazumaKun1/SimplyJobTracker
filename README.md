@@ -2,55 +2,105 @@
 
 # SimplyJobTracker
 
-A SwiftUI + SwiftData iOS app for tracking job applications, status, interviews, and activity over time without spreadsheets.
+**A native iOS app for tracking job applications, interviews, and activity over time, without spreadsheets.** Offline-first, no account, and your data stays on your device.
+
+Built with SwiftUI, SwiftData, WidgetKit, App Intents, and Apple's on-device Foundation Models, using Swift 6 strict concurrency.
+
+[Watch the walkthrough](https://youtu.be/XAOWGyN88E0) · [Architecture docs](Documentation/README.md) · [Privacy policy](docs/privacy_policy.md)
+
+## At a glance
+
+| | |
+|---|---|
+| **Platform** | iOS 18.6+ (AI features on iOS 26+) |
+| **Language** | Swift 6, strict concurrency, MainActor-by-default |
+| **UI / Data** | SwiftUI, SwiftData (App Group store shared across app, widget, and Siri) |
+| **Architecture** | Coordinators + `@Observable` view models + protocol-based services |
+| **Extensions** | Home-screen widget (small/medium/large), Siri and Shortcuts via App Intents |
+| **Testing** | Swift Testing unit tests with mocks and in-memory SwiftData, XCTest UI test |
+| **CI** | Xcode Cloud |
+| **Dependencies** | One: RevenueCat (optional tip jar) |
 
 ## Features
 
-- **Overview dashboard** — swipeable status tiles (Applied, Interviewing, Offer, Rejected, Ghosted) with live counts, tap a tile to filter
-- **Last 7 days activity** — a compact per-day status strip, tap a day to filter the list to that date
-- **Application list** — cards showing role, company, status, favorite star, interview count, and a relative timestamp that keeps itself up to date
-- **Favorites** — star an application to flag it, then filter down to favorites only
-- **Filtering & search** — by favorite, status, and single date/date range, shown as removable filter tags; a separate search sheet does live substring search over role/company
-- **Add / edit applications** — track role, company, status, 1–5 star rating, overall experience notes, feeling, date applied, and associated interviews (each with its own title, date, and description)
-- **AI health check (iOS 26+)** — an on-device summary of an application's status and a suggested next action, generated locally with Apple's Foundation Models framework (no data leaves the device)
-- **Siri Shortcuts** — add an application, get a status count, hear your latest application, or ask for a summary, all by voice via App Intents
-- **CSV export** — export all applications to CSV (with formula-injection–safe escaping) and share via the system share sheet
-- **Home-screen widget** — a small WidgetKit widget showing application counts by status
-- **Tip jar** — optional in-app tips via RevenueCat, in Settings
-- **Accessibility** — VoiceOver labels/values/hints and grouped elements throughout the Home screen and filters, plus haptic feedback on key interactions
-- **Data stays on-device** — no account required; a "back up to Google Drive" option is planned but not yet implemented
+- **Overview dashboard**: swipeable status tiles (Applied, Interviewing, Offer, Rejected, Ghosted) with live counts. Tap a tile to filter.
+- **Last 7 days activity**: a per-day status strip. Tap a day to filter the list to that date.
+- **Application tracking**: role, company, status, 1-5 rating, notes, how it felt, date applied, and any number of ordered interviews (title, date, description).
+- **Favorites, filtering, and search**: filter by favorite, status, and single date or range, shown as removable tags, plus live search over role and company.
+- **AI health check (iOS 26+)**: an on-device summary of an application's state and a suggested next action, generated locally with Apple's Foundation Models. No data leaves the device.
+- **Siri and Shortcuts**: add an application, count by status, hear your latest one, or get a summary, by voice.
+- **Home-screen widget**: application counts by status, kept in sync with the app.
+- **CSV export**: share all applications through the system share sheet, with formula-injection-safe escaping.
+- **Tip jar**: optional tips via RevenueCat. The app works fully without a key.
+- **Accessibility**: VoiceOver labels, values, hints, and traits, plural-aware strings, and haptics on key interactions.
 
-## Requirements
+## Engineering highlights
 
-- Xcode 26.3+
-- iOS 18.6+ (deployment target)
-- Swift 6
+- **One store, three entry points.** The SwiftData store lives in an App Group container, so the app, the widget, and App Intents read and write the same data. Every write reloads widget timelines.
+- **Coordinator architecture without a DI framework.** Coordinators own navigation, sheets, and a queued alert system. View models hold weak coordinator references and never touch SwiftData directly.
+- **Deliberate concurrency design.** Swift 6 with MainActor default isolation, a `@ModelActor` for background writes, a separate main-context service where a background delete caused stale UI, and value-type snapshots at every isolation boundary.
+- **Graceful degradation.** Missing RevenueCat key, unavailable on-device model, or an older OS each disable their feature cleanly instead of crashing.
+- **On-device AI done carefully.** The health check precomputes a recency bucket rather than trusting a small model with date math.
+- **Security-minded export.** CSV fields beginning with `=`, `+`, `-`, or `@` are neutralized against spreadsheet formula injection.
+- **Tested seams.** Services sit behind protocols with hand-written mocks, and SwiftData tests run on in-memory containers.
+
+## Architecture
+
+```
+SwiftUI views ──@Query (read)──────────────▶ SwiftData (App Group store)
+     │                                             ▲        ▲        ▲
+     └─ action ▶ ViewModel ▶ Service ── save ──────┘        │        │
+                     │            └─ reload ▶ Widget ───────┘        │
+                     └─ error/nav ▶ Coordinator          Siri / App Intents
+```
+
+Reads are reactive (`@Query`) and writes are explicit (service, save, widget reload). The full write-up is in [`Documentation/`](Documentation/README.md):
+
+| Doc | Topic |
+|---|---|
+| [Architecture](Documentation/01-architecture.md) | Targets, layers, coordinators, folder layout |
+| [Data flow](Documentation/02-data-flow.md) | Traces for every user action, intent, and widget refresh |
+| [Data model and persistence](Documentation/03-data-model-and-persistence.md) | Models, shared store, contexts and services |
+| [Features](Documentation/04-features.md) | Per-feature reference |
+| [Widget and App Group](Documentation/05-widget-and-app-group.md) | Extension structure and shared files |
+| [Concurrency](Documentation/06-concurrency-and-isolation.md) | Isolation rules and patterns |
+| [Build, test, CI](Documentation/07-build-test-ci.md) | Commands, secrets, test layout |
+| [Conventions and gotchas](Documentation/08-conventions-and-gotchas.md) | House style and known traps |
 
 ## Getting started
 
+Requires Xcode 26.3+.
+
 ```bash
+git clone <repo-url>
+cd SimplyJobTracker
 open SimplyJobTracker.xcodeproj
 ```
 
-Build and run the `SimplyJobTracker` scheme on an iOS Simulator or device. One SPM dependency, `RevenueCat` (`purchases-ios-spm`), used by the Settings tip jar — resolves automatically when you open the project in Xcode. The app builds and runs without a RevenueCat key; the tip jar just shows "Tipping Unavailable". To enable it, create a gitignored `SimplyJobTracker/Common/Resources/Secrets.xcconfig` containing `REVENUECAT_API_KEY = your_key` (picked up by the committed `Config.xcconfig` and wired through an `INFOPLIST_KEY_REVENUECAT_API_KEY` build setting into Info.plist).
+Build and run the `SimplyJobTracker` scheme on a simulator or device. Swift packages resolve automatically.
 
-> **Upgrading from an older clone?** `Config.xcconfig` used to hold the key and was gitignored; it's now a committed template, so pulling will silently overwrite your local copy. Before pulling, run `mv SimplyJobTracker/Common/Resources/Config.xcconfig SimplyJobTracker/Common/Resources/Secrets.xcconfig` to keep your key.
+**Tip jar (optional).** The app builds and runs without a RevenueCat key. The tip jar then shows "Tipping Unavailable". To enable it, create the gitignored `SimplyJobTracker/Common/Resources/Secrets.xcconfig` containing:
 
-To build or test from the command line, use the standard `xcodebuild build` / `xcodebuild test` invocations against the `SimplyJobTracker` scheme.
+```
+REVENUECAT_API_KEY = your_key
+```
 
-## Tech stack
+> **Upgrading from an older clone?** `Config.xcconfig` used to hold the key and was gitignored. It is now a committed template, so pulling will overwrite your local copy. Before pulling, run `mv SimplyJobTracker/Common/Resources/Config.xcconfig SimplyJobTracker/Common/Resources/Secrets.xcconfig` to keep your key.
 
-- **SwiftUI** for the UI, **SwiftData** for persistence
-- **WidgetKit** for the home-screen widget, sharing data with the app via an App Group
-- **RevenueCat** (SPM) for the Settings tip jar
-- **Swift Testing** for unit tests, **XCTest** for UI tests
-- **App Intents** for Siri Shortcuts support
-- **Foundation Models** (Apple's on-device LLM framework, iOS 26+) for the AI health check summary
-- A lightweight coordinator pattern for navigation/alerts and `@Observable` view models
+**Command line**
 
-## Status
+```bash
+xcodebuild -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -destination 'generic/platform=iOS Simulator' build
+xcodebuild test -project SimplyJobTracker.xcodeproj -scheme SimplyJobTracker -destination 'platform=iOS Simulator,OS=18.6,name=iPhone 16'
+```
 
-Actively developed, with a growing suite of Swift Testing unit tests and a starting XCTest UI test; CI runs on Xcode Cloud. Coverage is real but not exhaustive.
+## Project status
+
+Actively developed. The unit test suite covers enums, extensions, models, services, and view models, with a starting UI test. Coverage is real but not exhaustive. A Google Drive backup option is planned and not yet implemented.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
 
 ## Full Flow
 <p align="center">
